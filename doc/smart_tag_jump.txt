@@ -1,0 +1,55 @@
+*smart_tag_jump.txt*
+
+==============================================================================
+vim-smart-tag-jump
+==============================================================================
+
+Author: Shyju
+License: MIT
+
+INTRODUCTION ~
+
+vim-smart-tag-jump improves Vim's ctags navigation.
+
+Features:
+    - Direct jump when only one tag match exists
+    - Interactive fzf selector for multiple matches
+    - Arrow-key navigation
+    - Enter to jump
+    - Fuzzy filtering
+
+COMMANDS ~
+
+:SmartTagJump
+    Open smart tag selector.
+
+CONFIGURATION ~
+
+Enable Ctrl-] override:
+
+>
+    let g:smart_tag_jump_map_default = 1
+<
+
+Custom fzf options:
+
+>
+    let g:smart_tag_jump_fzf_options =
+        \ '--height=60% --layout=reverse --border'
+<
+
+Custom mapping:
+
+>
+    nnoremap <leader>] :SmartTagJump<CR>
+<
+
+REQUIREMENTS ~
+
+Requires:
+    - Vim 8+
+    - ctags
+    - fzf
+
+==============================================================================
+vim:tw=78:ts=8:noet:ft=help:norl:
