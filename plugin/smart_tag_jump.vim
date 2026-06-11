@@ -56,7 +56,7 @@ endfunction
 " Apply mappings
 " ----------------------------------------------------------
 
-function! s:ApplySmartTagJumpKeymap() abort
+function! s:ApplySmartTagJumpKeymap(show_msg) abort
     " Remove mappings first
     silent! nunmap <C-]>
     silent! nunmap <C-\>s
@@ -70,7 +70,9 @@ function! s:ApplySmartTagJumpKeymap() abort
         nnoremap <silent> <C-\>s
                     \ :call smart_tag_jump#jump('s')<CR>
 
-        echom 'SmartTagJump mappings enabled'
+        if a:show_msg
+            echom 'SmartTagJump mappings enabled'
+        endif
     else
         " Restore original behavior
 
@@ -82,7 +84,9 @@ function! s:ApplySmartTagJumpKeymap() abort
                     \ :cs find s
                     \ <C-R>=expand("<cword>")<CR><CR>
 
-        echom 'SmartTagJump mappings disabled'
+        if a:show_msg
+            echom 'SmartTagJump mappings disabled'
+        endif
     endif
 endfunction
 
@@ -94,11 +98,11 @@ function! UseSmartTagJumpKeymap(enable) abort
     let g:use_smart_tag_jump_keymap =
                 \ a:enable ? 1 : 0
 
-    call <SID>ApplySmartTagJumpKeymap()
+    call <SID>ApplySmartTagJumpKeymap(1)
 endfunction
 
 " ----------------------------------------------------------
 " Apply startup config
 " ----------------------------------------------------------
 
-call <SID>ApplySmartTagJumpKeymap()
+call <SID>ApplySmartTagJumpKeymap(0)
