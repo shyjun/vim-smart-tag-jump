@@ -1,4 +1,4 @@
-function! smart_tag_jump#jump() abort
+function! smart_tag_jump#jump(mode) abort
     let l:word = expand('<cword>')
 
     if empty(l:word)
@@ -21,10 +21,14 @@ function! smart_tag_jump#jump() abort
         setlocal noswapfile
 
         " Route cscope g to quickfix
-        set cscopequickfix=g-
+        execute 'set cscopequickfix=' . a:mode . '-'
 
         " Run search INSIDE temp window
-        silent! execute 'cs find g ' . l:word
+        silent! execute
+            \ 'cs find ' .
+            \ a:mode .
+            \ ' ' .
+            \ l:word
 
         " Collect results
         let l:qf = getqflist()
