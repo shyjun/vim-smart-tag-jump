@@ -91,6 +91,7 @@ function! smart_tag_jump#jump(mode) abort
                 \ 'options':
                 \ '--layout=reverse ' .
                 \ '--border ' .
+                \ '--bind="j:down,k:up,ctrl-d:half-page-down,ctrl-u:half-page-up,g:first,G:last" ' .
                 \ '--delimiter="\t" ' .
                 \ '--with-nth=2 ' .
                 \ '--preview "echo {3}" ' .
