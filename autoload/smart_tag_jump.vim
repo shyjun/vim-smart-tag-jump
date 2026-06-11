@@ -6,101 +6,92 @@ function! smart_tag_jump#jump() abort
         return
     endif
 
-    let l:tags = taglist(l:word)
+    " Save current quickfix
+    let l:old_qf = getqflist()
 
-    if empty(l:tags)
-        echo 'No tags found: ' . l:word
+    " Save current cscopequickfix
+    let l:old_csqf = &cscopequickfix
+
+    try
+        " Open temporary hidden buffer
+        noautocmd keepalt keepjumps aboveleft new
+
+        setlocal buftype=nofile
+        setlocal bufhidden=wipe
+        setlocal noswapfile
+
+        " Route cscope g to quickfix
+        set cscopequickfix=g-
+
+        " Run search INSIDE temp window
+        silent! execute 'cs find g ' . l:word
+
+        " Collect results
+        let l:qf = getqflist()
+
+    finally
+        " Close temp window
+        silent! close
+
+        " Restore state
+        let &cscopequickfix = l:old_csqf
+        call setqflist(l:old_qf)
+    endtry
+
+    if empty(l:qf)
+        echo 'No matches found: ' . l:word
         return
     endif
 
-    " Single match -> jump directly
-    if len(l:tags) == 1
-        call smart_tag_jump#open_tag(l:tags[0])
+    " Single match -> direct jump
+    if len(l:qf) == 1
+        call smart_tag_jump#open_qf(l:qf[0])
         return
     endif
 
-    " Cache tags for sink callback
-    let g:smart_tag_jump_tags = l:tags
+    " Save globally for sink callback
+    let g:smart_tag_jump_qf = l:qf
 
     let l:choices = []
 
-    for idx in range(len(l:tags))
-        let l:tag = l:tags[idx]
+    for idx in range(len(l:qf))
+        let l:item = l:qf[idx]
 
         let l:file =
-                    \ fnamemodify(
-                    \ l:tag.filename,
-                    \ ':t')
+                    \ bufname(
+                    \ l:item.bufnr)
 
-        let l:context =
-                    \ smart_tag_jump#get_context(
-                    \ l:tag)
+        let l:text =
+                    \ get(
+                    \ l:item,
+                    \ 'text',
+                    \ '[context unavailable]')
 
         call add(
                     \ l:choices,
                     \ printf(
-                    \ '%d|%-25s|%s',
+                    \ "%d\t%s\t%s",
                     \ idx,
                     \ l:file,
-                    \ l:context
+                    \ l:text
                     \ )
                     \ )
     endfor
 
     call fzf#run(fzf#wrap({
                 \ 'source': l:choices,
-                \ 'sink*': function(
+                \ 'sink*':
+                \ function(
                 \ 'smart_tag_jump#sink'),
+                \ 'down': '45%',
                 \ 'options':
-                \ '--height=40% ' .
                 \ '--layout=reverse ' .
                 \ '--border ' .
-                \ '--delimiter="|" ' .
-                \ '--with-nth=2..'
+                \ '--delimiter="\t" ' .
+                \ '--with-nth=2 ' .
+                \ '--preview "echo {3}" ' .
+                \ '--preview-window=down:4:wrap:border-top'
                 \ }))
-endfunction
-
-
-function! smart_tag_jump#get_context(tag) abort
-    if a:tag.cmd =~ '^\d\+$'
-        let l:lnum = str2nr(a:tag.cmd)
-    else
-        let l:pattern =
-                    \ substitute(
-                    \ a:tag.cmd,
-                    \ '^/\^',
-                    \ '',
-                    \ '')
-
-        let l:pattern =
-                    \ substitute(
-                    \ l:pattern,
-                    \ '\$/$',
-                    \ '',
-                    \ '')
-
-        let l:lines =
-                    \ readfile(
-                    \ a:tag.filename)
-
-        for idx in range(len(l:lines))
-            if l:lines[idx] =~ l:pattern
-                return trim(l:lines[idx])
-            endif
-        endfor
-
-        return '[context unavailable]'
-    endif
-
-    let l:lines =
-                \ readfile(
-                \ a:tag.filename)
-
-    if l:lnum <= len(l:lines)
-        return trim(l:lines[l:lnum - 1])
-    endif
-
-    return '[context unavailable]'
 endfunction
 
 
@@ -115,51 +106,34 @@ function! smart_tag_jump#sink(lines) abort
                 \ str2nr(
                 \ split(
                 \ l:selected,
-                \ '|')[0])
+                \ "\t")[0])
 
-    call smart_tag_jump#open_tag(
-                \ g:smart_tag_jump_tags[
+    call smart_tag_jump#open_qf(
+                \ g:smart_tag_jump_qf[
                 \ l:idx])
 endfunction
 
-function! smart_tag_jump#open_tag(tag) abort
-    " Save current location in tag stack
-    let l:item = {
-                \ 'tagname': a:tag.name,
-                \ 'from': getcurpos()
-                \ }
 
-    call settagstack(win_getid(), {
-                \ 'items': [l:item]
-                \ }, 'a')
+function! smart_tag_jump#open_qf(item) abort
+    " Push tag stack so Ctrl+t works
+    call settagstack(
+                \ win_getid(),
+                \ {
+                \ 'items': [{
+                \ 'tagname':
+                \ expand('<cword>'),
+                \ 'from':
+                \ getcurpos()
+                \ }]
+                \ },
+                \ 'a')
 
-    " Open file
     execute 'edit '
                 \ fnameescape(
-                \ a:tag.filename)
+                \ bufname(
+                \ a:item.bufnr))
 
-    " Jump to exact location
-    if a:tag.cmd =~ '^\d\+$'
-        execute a:tag.cmd
-    else
-        let l:pattern =
-                    \ substitute(
-                    \ a:tag.cmd,
-                    \ '^/\^',
-                    \ '',
-                    \ '')
-
-        let l:pattern =
-                    \ substitute(
-                    \ l:pattern,
-                    \ '\$/$',
-                    \ '',
-                    \ '')
-
-        call search(
-                    \ l:pattern,
-                    \ 'cw')
-    endif
+    execute a:item.lnum
 
     normal! zz
 endfunction
